@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXUS / Yerel terminal</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#05080f;background-image:linear-gradient(#14283452 1px,transparent 1px),linear-gradient(90deg,#14283452 1px,transparent 1px);background-size:38px 38px;color:#daebf5;font:14px/1.6 Consolas,monospace}main{width:min(1160px,94%);margin:6vh auto}header,form,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:24px}h1{font:800 32px Arial;letter-spacing:6px;margin:0}b,h2{color:#52e7fc}h2,small{font-size:12px;letter-spacing:2px}h2{margin:0;padding:16px;border-bottom:1px solid #223747}article{display:grid;grid-template-columns:2fr 1fr;gap:18px}section{background:#09111df5;border:1px solid #244154;border-radius:9px;overflow:hidden}aside{display:grid;gap:16px;grid-template-rows:1fr 1fr}#feed{height:47vh;overflow:auto;padding:20px}aside div{max-height:21vh;overflow:auto;padding:12px}p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px}nav,form{padding:12px}button,input{background:#0e2332;color:#a6eafa;border:1px solid #27516b;padding:11px;border-radius:5px;font:inherit}button{cursor:pointer}button:hover{border-color:cyan}input{flex:1;min-width:120px;color:white}form button{background:#53e5ee;color:#051322;font-weight:bold}button:disabled{opacity:.45}small,.dim{color:#91aabd}.ok{color:#55edaf}.warn{color:#ff9c83}@media(max-width:760px){article{display:block}section{margin-bottom:14px}main{margin:16px auto}}
+</style>
+<main><header><div><h1><b>◈</b> NEXUS</h1><small>FAZ 03 / YEREL AJAN</small></div><div id="state">Bağlanıyor…</div></header>
+<article><section><h2>01 / KOMUT TERMİNALİ</h2>
+<div id="feed" role="log"><p class="dim">Bir bilgiyi saklamak için “Hatırla: ” ile başla. Kayıtları görmek için /ara yaz. Sohbet için Ollama gerekir.</p></div>
+<nav><button>Hatırla: Robotumun adı Pıt</button><button>/ara robot</button><button>/durum</button></nav>
+<form><input aria-label="Komut" required maxlength="4000" autocomplete="off" autofocus><button disabled>Gönder ↗</button></form></section>
+<aside><section><h2>02 / KALICI HAFIZA</h2><div id="mem"></div></section>
+<section><h2>03 / SON GÖREVLER</h2><div id="tasks"></div></section></aside></article></main>
+<script>
+const $=s=>document.querySelector(s),input=$('input'),feed=$('#feed'),send=$('form button')
+function line(box,text,cls=''){
+ const p=document.createElement('p');p.textContent=text;p.className=cls;box.append(p);return p
+}
+const ws=new WebSocket('ws://'+location.host+'/ws')
+let reply
+ws.onclose=()=>{send.disabled=true;$('#state').textContent='Bağlantı kesildi. Sayfayı yenile.'}
+ws.onmessage=e=>{
+ const m=JSON.parse(e.data),d=m.data
+ if(m.type==='snapshot'){
+  $('#state').textContent='● Terminal bağlı / '+m.model+(m.online?' hazır':' çevrimdışı')
+  $('#state').className=m.online?'ok':'warn'
+  for(const [id,rows] of [['#mem',m.memories],['#tasks',m.tasks]]){
+   $(id).replaceChildren()
+   if(!rows.length)line($(id),'Henüz kayıt yok.','dim')
+   for(const r of rows)line($(id),r.content??(r.status+' · '+r.title))
+  }
+  send.disabled=false;input.focus()
+ }
+ if(m.type==='log')line(feed,'› '+d.message,'dim')
+ if(m.type==='chat_delta'){reply??=line(feed,'','ok');reply.textContent+=d.delta}
+ if(m.type==='chat'){reply??=line(feed,'','ok');reply.textContent=d.content}
+ if(m.type==='error')line(feed,d.message,'warn')
+ feed.scrollTop=feed.scrollHeight
+}
+$('form').onsubmit=e=>{
+ e.preventDefault()
+ if(send.disabled||!input.value.trim())return
+ reply=null;send.disabled=true;line(feed,'SEN › '+input.value);ws.send(input.value);input.value=''
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{input.value=b.textContent;input.focus()})
+</script></html>

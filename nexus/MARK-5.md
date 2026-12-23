@@ -170,7 +170,7 @@ a:hover{color:#55edaf}a small{display:block;letter-spacing:0;color:#91aabd}
 #brief{padding:0 16px}#newsState{letter-spacing:0}
 </style>
 <link rel="stylesheet" href="/ui/hud.css">
-<main><header><div><h1><b>◈</b> NEXUS</h1><small>FAZ 05 / YEREL AJAN</small></div><div id="state">Bağlanıyor…</div></header>
+<main><header><div><h1><b>◈</b> NEXUS</h1><small>MARK 5 / YEREL AJAN</small></div><div id="state">Bağlanıyor…</div></header>
 <div id="metrics"></div>
 <article><section><h2>01 / KOMUT TERMİNALİ <button id="stop" disabled>İptal</button><button id="clear">Temizle</button></h2>
 <progress id="progress" max="100" value="0"></progress>
@@ -425,7 +425,7 @@ class PanelTests(IsolatedAsyncioTestCase):
 
 ## README.md
 ~~~
-# NEXUS • Faz 5
+# NEXUS • Mark 5
 
 Yeni bilgisayara geçiş için [AGENTS.md](AGENTS.md) dosyasını okuyun.
 Terminalde yukarı ve aşağı okları önceki komutları getirir. İptal düğmesi
@@ -494,18 +494,18 @@ denemesi olarak raporlama.
 
 ## Kaldığımız yer
 
-- Faz 1–3 yapılandırma, SQLite, görev planlama, araçlar, akışlı sohbet ve yerel panel.
-- Faz 4 (`7a07a67`) BBC RSS, DuckDuckGo, Google Haberler yedeği, psutil ve özetler.
+- Mark 1–3 yapılandırma, SQLite, görev planlama, araçlar, akışlı sohbet ve yerel panel.
+- Mark 4 (`7a07a67`) BBC RSS, DuckDuckGo, Google Haberler yedeği, psutil ve özetler.
   19 test geçti. DuckDuckGo bazen 403 döndürdü. Yedek aramada 10 sonuç alındı.
-- Faz 5 tamamlandı. 20 test geçti. Canlı CPU/RAM/disk grafikleri, başlıklardaki
+- Mark 5 tamamlandı. 20 test geçti. Canlı CPU/RAM/disk grafikleri, başlıklardaki
   sınırlı yer adı listesine göre şematik harita, terminal geçmişi, sekmeye özel
   ajan iptali ve Ollama durum kontrolü eklendi. Harita kesin olay konumu vermez.
   /haber aramaları ayrı çalışır, iptal düğmesi yalnızca ajan görevini durdurur.
   Model çevrimdışıydı. Gerçek model ve görsel tarayıcı testi hâlâ gerekli.
-- Sıradaki öneri Faz 6 için gerçek Ollama ile uçtan uca test, kopan bağlantıyı
-  yeniden kurma ve merkezi olay şeması. Kullanıcıdan faz onayı bekle.
-  Her fazı tam kodla bitir, test et, sonraki faz için kullanıcıdan onay bekle.
-  Yeni işlevleri kodda ve bu durum bölümünde güncelle. FAZ-*.md tarihsel kopyalardır.
+- Sıradaki öneri Mark 6 için gerçek Ollama ile uçtan uca test, kopan bağlantıyı
+  yeniden kurma ve merkezi olay şeması. Kullanıcıdan sürüm onayı bekle.
+  Her sürümü tam kodla bitir, test et, sonraki sürüm için kullanıcıdan onay bekle.
+  Yeni işlevleri kodda ve bu durum bölümünde güncelle. MARK-*.md tarihsel kopyalardır.
 
 ## Kod ve kontrol noktaları
 

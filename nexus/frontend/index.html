@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NEXUS / Yerel terminal</title>
+<title>NEXUS / Mark 6</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#05080f;background-image:linear-gradient(#14283452 1px,transparent 1px),linear-gradient(90deg,#14283452 1px,transparent 1px);background-size:38px 38px;color:#daebf5;font:14px/1.6 Consolas,monospace}main{width:min(1160px,94%);margin:6vh auto}header,form,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:24px}h1{font:800 32px Arial;letter-spacing:6px;margin:0}b,h2{color:#52e7fc}h2,small{font-size:12px;letter-spacing:2px}h2{margin:0;padding:16px;border-bottom:1px solid #223747}article{display:grid;grid-template-columns:2fr 1fr;gap:18px}section{background:#09111df5;border:1px solid #244154;border-radius:9px;overflow:hidden}aside{display:grid;gap:16px;grid-template-rows:1fr 1fr}#feed{height:47vh;overflow:auto;padding:20px}aside div{max-height:21vh;overflow:auto;padding:12px}p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px}nav,form{padding:12px}button,input{background:#0e2332;color:#a6eafa;border:1px solid #27516b;padding:11px;border-radius:5px;font:inherit}button{cursor:pointer}button:hover{border-color:cyan}input{flex:1;min-width:120px;color:white}form button{background:#53e5ee;color:#051322;font-weight:bold}button:disabled{opacity:.45}small,.dim{color:#91aabd}.ok{color:#55edaf}.warn{color:#ff9c83}@media(max-width:760px){article{display:block}section{margin-bottom:14px}main{margin:16px auto}}
 </style>
@@ -13,7 +13,7 @@ a:hover{color:#55edaf}a small{display:block;letter-spacing:0;color:#91aabd}
 #brief{padding:0 16px}#newsState{letter-spacing:0}
 </style>
 <link rel="stylesheet" href="/ui/hud.css">
-<main><header><div><h1><b>◈</b> NEXUS</h1><small>FAZ 05 / YEREL AJAN</small></div><div id="state">Bağlanıyor…</div></header>
+<main><header><div><h1><b>◈</b> NEXUS</h1><small>MARK 6 / YEREL AJAN</small></div><div id="state">Bağlanıyor…</div></header>
 <div id="metrics"></div>
 <article><section><h2>01 / KOMUT TERMİNALİ <button id="stop" disabled>İptal</button><button id="clear">Temizle</button></h2>
 <progress id="progress" max="100" value="0"></progress>
@@ -36,7 +36,20 @@ const $=s=>document.querySelector(s),input=$('input'),feed=$('#feed'),send=$('fo
 function line(box,text,cls=''){
  const p=document.createElement('p');p.textContent=text;p.className=cls;box.append(p);return p
 }
-const ws=new WebSocket('ws://'+location.host+'/ws')
+let ws,retries=0
+const session=crypto.randomUUID()
+function connect(){
+ ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?session='+session)
+ ws.onmessage=receive
+ ws.onclose=()=>{
+  if(!send.disabled||retries===0)line(feed,'Bağlantı kesildi. Komutlar tekrar gönderilmeyecek.','warn')
+  send.disabled=true;$('#stop').disabled=true;reply=null
+  const wait=Math.min(30,2**retries++)
+  $('#state').className='warn'
+  $('#state').textContent='Bağlantı kesildi · '+wait+' sn sonra yeniden denenecek'
+  setTimeout(connect,wait*1000)
+ }
+}
 let reply
 function links(box,rows){
  rows.forEach((r,i)=>{
@@ -50,8 +63,7 @@ function links(box,rows){
   a.append(meta);box.append(a)
  })
 }
-ws.onclose=()=>{send.disabled=true;$('#state').textContent='Bağlantı kesildi. Sayfayı yenile.'}
-ws.onmessage=e=>{
+function receive(e){
  const m=JSON.parse(e.data),d=m.data
  if(m.type==='metrics'){
   charts(d);return
@@ -66,9 +78,11 @@ ws.onmessage=e=>{
  }
  if(m.type==='chat'&&d.sources?.length)links(feed,d.sources)
  if(m.type==='snapshot'){
-  $('#state').textContent='● Terminal bağlı / '+m.model+' · '+m.model_status
-  $('#state').className=m.online?'ok':'warn'
-  for(const [id,rows] of [['#mem',m.memories],['#tasks',m.tasks]]){
+  if(retries)line(feed,'Bağlantı yeniden kuruldu.','ok')
+  retries=0
+  $('#state').textContent='● Terminal bağlı / '+d.model+' · '+d.model_status
+  $('#state').className=d.online?'ok':'warn'
+  for(const [id,rows] of [['#mem',d.memories],['#tasks',d.tasks]]){
    $(id).replaceChildren()
    if(!rows.length)line($(id),'Henüz kayıt yok.','dim')
    for(const r of rows)line($(id),r.content??(r.status+' · '+r.title))
@@ -90,7 +104,7 @@ ws.onmessage=e=>{
 }
 $('form').onsubmit=e=>{
  e.preventDefault()
- if(send.disabled||!input.value.trim())return
+ if(send.disabled||ws.readyState!==WebSocket.OPEN||!input.value.trim())return
  historyLines.push(input.value);cursor=historyLines.length
  reply=null;send.disabled=true;line(feed,'SEN › '+input.value);ws.send(input.value);input.value=''
 }
@@ -104,4 +118,5 @@ input.onkeydown=e=>{
  input.value=historyLines[cursor]||''
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{input.value=b.textContent;input.focus()})
+connect()
 </script></html>

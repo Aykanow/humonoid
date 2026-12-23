@@ -1,7 +1,7 @@
 import asyncio
 from shutil import which
 from contextlib import asynccontextmanager
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 import uvicorn
@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from config import settings
 from core.agent import Agent
+from core.events import envelope
 from core.memory import Memory
 from database.connection import Database
 from database.repository import Repository
@@ -47,8 +48,14 @@ async def socket(ws: WebSocket):
     if ws.headers.get("origin") not in settings.allowed_origins:
         await ws.close()
         return
+    session = ws.query_params.get("session")
+    try:
+        session = UUID(session) if session else uuid4()
+    except ValueError:
+        await ws.close(code=1008)
+        return
     await ws.accept()
-    agent = Agent(Memory(db, str(uuid4())))
+    agent = Agent(Memory(db, str(session)))
     news = app.state.news
     updates = asyncio.Queue(maxsize=1)
     news.listeners.add(updates)
@@ -73,7 +80,7 @@ async def socket(ws: WebSocket):
 
     async def send(event):
         async with lock:
-            await ws.send_json(event)
+            await ws.send_json(envelope(event))
 
     async def broadcast():
         while True:
@@ -99,10 +106,9 @@ async def socket(ws: WebSocket):
                     online = False
                     model_status = ("Ollama servisine erişilemiyor" if which("ollama")
                                     else "Ollama erişilemiyor · PATH’te bulunamadı")
-            await send(dict(type="snapshot", online=online, model=settings.model,
-                                    model_status=model_status,
-                                    memories=await agent.memory.search(),
-                                    tasks=await agent.repo.tasks(6)))
+            await send(dict(type="snapshot", data=dict(
+                online=online, model=settings.model, model_status=model_status,
+                memories=await agent.memory.search(), tasks=await agent.repo.tasks(6))))
             text = await commands.get()
             if text is None:
                 break

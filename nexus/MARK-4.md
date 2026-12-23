@@ -540,7 +540,7 @@ a{display:block;text-decoration:none;color:#c4f1ff;border-left:2px solid #247788
 a:hover{color:#55edaf}a small{display:block;letter-spacing:0;color:#91aabd}
 #brief{padding:0 16px}#newsState{letter-spacing:0}
 </style>
-<main><header><div><h1><b>◈</b> NEXUS</h1><small>FAZ 04 / YEREL AJAN</small></div><div id="state">Bağlanıyor…</div></header>
+<main><header><div><h1><b>◈</b> NEXUS</h1><small>MARK 4 / YEREL AJAN</small></div><div id="state">Bağlanıyor…</div></header>
 <div id="metrics"></div>
 <article><section><h2>01 / KOMUT TERMİNALİ</h2>
 <div id="feed" role="log"><p class="dim">Bir bilgiyi saklamak için “Hatırla: ” ile başla. Kayıtları görmek için /ara yaz. Sohbet için Ollama gerekir.</p></div>
@@ -693,7 +693,7 @@ if errorlevel 1 (
 
 ## README.md
 ~~~
-# NEXUS • Faz 4
+# NEXUS • Mark 4
 
 Python 3.11+ ile Windows'ta start.bat çalıştırın. Diğer sistemlerde sanal ortamda
 `python -m pip install -r requirements.txt` ve `python main.py` çalıştırın.

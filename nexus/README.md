@@ -1,6 +1,10 @@
-# NEXUS • Faz 5
+# NEXUS • Mark 6
 
 Yeni bilgisayara geçiş için [AGENTS.md](AGENTS.md) dosyasını okuyun.
+Bağlantı koptuğunda panel 1, 2, 4, 8, 16 ve ardından 30 saniyelik aralıklarla
+yeniden dener. Açık sayfanın oturumu korunur. Gönderilen komut tekrarlanmaz.
+Sunucudan gelen tüm WebSocket iletileri `core/events.py` şemasını kullanır.
+İçerik, başlangıç durumu dahil, `data` alanındadır.
 Terminalde yukarı ve aşağı okları önceki komutları getirir. İptal düğmesi
 bu sekmenin etkin ajan görevini durdurur. Şematik harita, haber başlıklarında
 geçen tanımlı yer adlarına göre filtreleme sağlar.
@@ -25,3 +29,5 @@ AI da güncel bilgi için arama aracını seçebilir. Arama sorguları DuckDuckG
 ve gerektiğinde Google Haberler servisine gönderildiğinden gizli bilgi paylaşmayın.
 
 Testler: `python -m unittest discover -s tests -v`.
+Gerçek Ollama denemesi için `python check_model.py` çalıştırın.
+Bu komut geçici bir SQLite dosyasında planlama, akış ve yanıt kaydını sınar.

@@ -18,6 +18,7 @@ class PanelTests(IsolatedAsyncioTestCase):
         queue = asyncio.Queue()
         events = asyncio.Queue()
         ws = AsyncMock()
+        ws.query_params = {}
         ws.headers = {"origin": settings.allowed_origins[0]}
         ws.receive_text.side_effect = queue.get
         ws.send_json.side_effect = events.put
@@ -46,14 +47,14 @@ class PanelTests(IsolatedAsyncioTestCase):
             ):
                 task = asyncio.create_task(main.socket(ws))
                 try:
-                    self.assertFalse((await until("snapshot"))["online"])
+                    self.assertFalse((await until("snapshot"))["data"]["online"])
                     await queue.put("test")
                     key = (await until("task"))["task_id"]
                     await queue.put("/iptal başka")
                     self.assertEqual((await until("agent_status"))["data"]["state"], "planning")
                     await queue.put("/iptal " + key)
                     snapshot = await until("snapshot")
-                    self.assertEqual(snapshot["tasks"][0]["status"], "cancelled")
+                    self.assertEqual(snapshot["data"]["tasks"][0]["status"], "cancelled")
                 finally:
                     task.cancel()
                     await asyncio.gather(task, return_exceptions=True)

@@ -30,23 +30,28 @@ Ollama isteğe bağlıdır. Kuruluysa servisi başlat, `ollama list` ile bak.
 Varsayılan model eksikse `ollama pull qwen2.5:7b` büyük bir indirme yapar.
 Alternatif olarak `NEXUS_MODEL` değişkenini kurulu modelin tam adına ayarla.
 Model adresi 127.0.0.1:11434. Sohbet ve Türkçe AI bülteni gerçek model gerektirir.
-Önceki makinede Ollama çevrimdışıydı. Sahte HTTP yanıtlı testleri gerçek model
+Mark 6 bilgisayarında Ollama 0.40.25 ve qwen2.5:7b ile gerçek ajan testi geçti. Sahte HTTP yanıtlı testleri gerçek model
 denemesi olarak raporlama.
 
 ## Kaldığımız yer
 
-- Faz 1–3 yapılandırma, SQLite, görev planlama, araçlar, akışlı sohbet ve yerel panel.
-- Faz 4 (`7a07a67`) BBC RSS, DuckDuckGo, Google Haberler yedeği, psutil ve özetler.
+- Mark 1–3 yapılandırma, SQLite, görev planlama, araçlar, akışlı sohbet ve yerel panel.
+- Mark 4 (`7a07a67`) BBC RSS, DuckDuckGo, Google Haberler yedeği, psutil ve özetler.
   19 test geçti. DuckDuckGo bazen 403 döndürdü. Yedek aramada 10 sonuç alındı.
-- Faz 5 tamamlandı. 20 test geçti. Canlı CPU/RAM/disk grafikleri, başlıklardaki
+- Mark 5 tamamlandı. 20 test geçti. Canlı CPU/RAM/disk grafikleri, başlıklardaki
   sınırlı yer adı listesine göre şematik harita, terminal geçmişi, sekmeye özel
   ajan iptali ve Ollama durum kontrolü eklendi. Harita kesin olay konumu vermez.
   /haber aramaları ayrı çalışır, iptal düğmesi yalnızca ajan görevini durdurur.
-  Model çevrimdışıydı. Gerçek model ve görsel tarayıcı testi hâlâ gerekli.
-- Sıradaki öneri Faz 6 için gerçek Ollama ile uçtan uca test, kopan bağlantıyı
-  yeniden kurma ve merkezi olay şeması. Kullanıcıdan faz onayı bekle.
-  Her fazı tam kodla bitir, test et, sonraki faz için kullanıcıdan onay bekle.
-  Yeni işlevleri kodda ve bu durum bölümünde güncelle. FAZ-*.md tarihsel kopyalardır.
+  Mark 5 sırasında model çevrimdışıydı.
+- Mark 6 ile sürüm adlandırması Mark 1, Mark 2 şeklinde devam ediyor.
+  22 test geçti. Tarayıcıda sunucu yeniden başlatılınca bağlantının geri
+  geldiği doğrulandı. Aynı sayfada yeniden bağlanırken oturum UUID'si korunur.
+  Sayfayı yenilemek yeni bir oturum açar. Kesilen komutu otomatik tekrarlama.
+  Gerçek modeli test etmek için `python check_model.py` çalıştır.
+- Mark 7 önerisi bağlantı sonrası yarım kalan görevleri saptama ve görev geçmişi
+  filtreleri. Yeni sürüme başlamadan önce kullanıcının onayını bekle.
+  Her sürümü tam kodla bitir, test et, sonraki sürüm için kullanıcıdan onay bekle.
+  Yeni işlevleri kodda ve bu durum bölümünde güncelle. MARK-*.md tarihsel kopyalardır.
 
 ## Kod ve kontrol noktaları
 

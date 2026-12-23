@@ -1,8 +1,7 @@
 import asyncio
 import json
 import re
-from datetime import datetime, timezone
-from uuid import uuid4
+from .events import envelope
 
 from config import settings
 from database.repository import Repository, clean
@@ -27,9 +26,7 @@ class Agent:
         self.slots = slots or asyncio.Semaphore(settings.max_active_tasks)
 
     def emit(self, key, kind, **data):
-        stamp = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
-        self.events.put_nowait(dict(version=settings.ws_version, id=str(uuid4()),
-                                   type=kind, timestamp=stamp, task_id=key, data=data))
+        self.events.put_nowait(envelope(dict(type=kind, task_id=key, data=data)))
 
     async def submit(self, command):
         command = clean(command)

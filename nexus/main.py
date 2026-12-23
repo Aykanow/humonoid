@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 from uuid import uuid4
 
@@ -10,6 +11,10 @@ from config import settings
 from core.agent import Agent
 from core.memory import Memory
 from database.connection import Database
+from database.repository import Repository
+from core.llm import Ollama
+from services.intelligence import Intelligence
+from services.monitor import monitor
 
 db = Database()
 
@@ -17,7 +22,13 @@ db = Database()
 @asynccontextmanager
 async def lifespan(app):
     await db.initialize()
-    yield
+    app.state.news = Intelligence(Repository(db), Ollama())
+    runner = asyncio.create_task(app.state.news.run())
+    try:
+        yield
+    finally:
+        runner.cancel()
+        await asyncio.gather(runner, return_exceptions=True)
 
 
 app = FastAPI(lifespan=lifespan)
@@ -35,6 +46,27 @@ async def socket(ws: WebSocket):
         return
     await ws.accept()
     agent = Agent(Memory(db, str(uuid4())))
+    news = app.state.news
+    updates = asyncio.Queue(maxsize=1)
+    news.listeners.add(updates)
+    updates.put_nowait(news.current)
+    lock = asyncio.Lock()
+
+    async def send(event):
+        async with lock:
+            await ws.send_json(event)
+
+    async def broadcast():
+        while True:
+            await send(dict(type="news", data=await updates.get()))
+
+    async def latest(query):
+        return news.current["articles"]
+
+    agent.tools.register("news", "Son dünya haberlerini getir.", latest)
+    agent.tools.register("search", "Güncel bir konu için genel haber araması. "
+                         "Sorguya kişisel bilgi veya sohbet geçmişi ekleme.", news.query)
+    workers = [asyncio.create_task(monitor(send, agent)), asyncio.create_task(broadcast())]
     try:
         while True:
             async with httpx.AsyncClient(timeout=2, trust_env=False) as client:
@@ -43,7 +75,7 @@ async def socket(ws: WebSocket):
                     online = any(m["name"] == settings.model for m in r.json()["models"])
                 except (httpx.HTTPError, ValueError, KeyError, TypeError):
                     online = False
-            await ws.send_json(dict(type="snapshot", online=online, model=settings.model,
+            await send(dict(type="snapshot", online=online, model=settings.model,
                                     memories=await agent.memory.search(),
                                     tasks=await agent.repo.tasks(6)))
             text = (await ws.receive_text()).strip()
@@ -51,21 +83,36 @@ async def socket(ws: WebSocket):
                 continue
             if text == "/durum":
                 continue
+            if text == "/haber" or text.startswith("/haber "):
+                query = text[6:].strip()
+                if not query:
+                    await send(dict(type="news", data=news.current))
+                    continue
+                await send(dict(type="log", data=dict(message="Haberler aranıyor…")))
+                rows = await news.query(query)
+                labels = {"google_news": "Google Haberler", "rss": "Yerel RSS"}
+                source = labels.get(rows[0]["retrieved_via"], "DuckDuckGo") if rows else "Eşleşme bulunamadı"
+                await send(dict(type="results", data=dict(articles=rows, message=source)))
+                continue
             if text.startswith("/ara"):
                 rows = await agent.memory.search(text[4:])
-                await ws.send_json(dict(type="chat", data=dict(
+                await send(dict(type="chat", data=dict(
                     content="\n".join(row["content"] for row in rows) or "Kayıt bulunamadı.")))
                 continue
             key = await agent.submit(text)
             while True:
                 event = await agent.events.get()
-                await ws.send_json(event)
+                await send(event)
                 if event["type"] == "agent_status" and event["data"]["state"] in (
                         "completed", "error", "cancelled"):
                     break
     except WebSocketDisconnect:
         return
     finally:
+        news.listeners.discard(updates)
+        for worker in workers:
+            worker.cancel()
+        await asyncio.gather(*workers, return_exceptions=True)
         for key in list(agent.jobs):
             await agent.cancel(key)
 

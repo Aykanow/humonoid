@@ -1,4 +1,4 @@
-# NEXUS • Faz 3
+# NEXUS • Faz 4
 
 Python 3.11+ ile Windows'ta start.bat çalıştırın. Diğer sistemlerde sanal ortamda
 `python -m pip install -r requirements.txt` ve `python main.py` çalıştırın.
@@ -12,6 +12,11 @@ Sohbet için yerel Ollama servisinde qwen2.5:7b gerekir. Başka bir model için
 NEXUS_MODEL değişkenini ayarlayın. NEXUS_PORT ile portu değiştirebilirsiniz.
 Önizleme tek kullanıcı içindir. Sekmeler kalıcı hafızayı ve görev geçmişini paylaşır.
 Komutlar data/nexus.sqlite3 içinde düz metin olarak saklanır. Gizli bilgi girmeyin.
-Haber motoru henüz bağlı değildir.
+Panel her iki saniyede sistem ölçümlerini gösterir. BBC Dünya ve Türkçe RSS
+akışları beş dakika arayla yenilenir. Ollama açıksa bülten özeti üretilir.
+`/haber robotik` komutu model gerektirmez. DuckDuckGo sonuçları beş dakika
+saklanır. Arama çalışmazsa Google Haberler RSS, ardından son yerel başlıklar kullanılır.
+AI da güncel bilgi için arama aracını seçebilir. Arama sorguları DuckDuckGo
+ve gerektiğinde Google Haberler servisine gönderildiğinden gizli bilgi paylaşmayın.
 
 Testler: `python -m unittest discover -s tests -v`.

@@ -114,6 +114,10 @@ class Agent:
                        for r in await self.memory.recent() if r["role"] != "system"]
             steps = await plan(self.llm, self.tools, history)
             results = await execute(self.tools, steps, status)
+            for result in results:
+                if result["tool"] in ("news", "search"):
+                    sources.extend({"title": row["title"], "url": row["url"]}
+                                   for row in result["data"])
             await status("generating", "Yanıt hazırlanıyor", None, len(steps)+1, len(steps)+1)
             messages = [{"role": "system", "content": ANSWER}] + history
             if results:

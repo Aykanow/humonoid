@@ -10,5 +10,8 @@ async def execute(registry, steps, status):
         await status("executing", f"{name} çalışıyor", name, index, len(steps) + 1)
         async with asyncio.timeout(settings.http_timeout_s):
             value = await registry.call(name, query)
-        results.append({"tool": name, "data": json.dumps(value, ensure_ascii=False)[:6000]})
+        if name in ("news", "search"):
+            results.append({"tool": name, "data": value[:6]})
+        else:
+            results.append({"tool": name, "data": json.dumps(value, ensure_ascii=False)[:6000]})
     return results

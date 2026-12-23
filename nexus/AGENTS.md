@@ -38,15 +38,21 @@ denemesi olarak raporlama.
 - Faz 1–3 yapılandırma, SQLite, görev planlama, araçlar, akışlı sohbet ve yerel panel.
 - Faz 4 (`7a07a67`) BBC RSS, DuckDuckGo, Google Haberler yedeği, psutil ve özetler.
   19 test geçti. DuckDuckGo bazen 403 döndürdü. Yedek aramada 10 sonuç alındı.
-- Faz 5 onaylandı. Canlı grafikler, haber haritası, görev iptali, terminal ve
-  Ollama durum kontrolü üzerinde devam et. Önce dalın en son dosyalarını incele.
+- Faz 5 tamamlandı. 20 test geçti. Canlı CPU/RAM/disk grafikleri, başlıklardaki
+  sınırlı yer adı listesine göre şematik harita, terminal geçmişi, sekmeye özel
+  ajan iptali ve Ollama durum kontrolü eklendi. Harita kesin olay konumu vermez.
+  /haber aramaları ayrı çalışır, iptal düğmesi yalnızca ajan görevini durdurur.
+  Model çevrimdışıydı. Gerçek model ve görsel tarayıcı testi hâlâ gerekli.
+- Sıradaki öneri Faz 6 için gerçek Ollama ile uçtan uca test, kopan bağlantıyı
+  yeniden kurma ve merkezi olay şeması. Kullanıcıdan faz onayı bekle.
   Her fazı tam kodla bitir, test et, sonraki faz için kullanıcıdan onay bekle.
   Yeni işlevleri kodda ve bu durum bölümünde güncelle. FAZ-*.md tarihsel kopyalardır.
 
 ## Kod ve kontrol noktaları
 
 - `main.py` FastAPI ömrünü ve /ws bağlantısını yönetir. `frontend/index.html`
-  Vanilla JS kullanır. İstemci düz metin gönderir, sunucu JSON olayları döndürür.
+  ile `frontend/hud.js` ve `frontend/hud.css` arayüzü oluşturur. İstemci düz
+  metin gönderir, sunucu JSON olayları döndürür.
 - `core/` ajan, Ollama, planlayıcı, yürütücü ve hafıza. `database/` asenkron SQLite.
   `tools/` kayıtlı araçlar. `services/` haber ve ölçüm döngüleri. Ayarlar `config.py`.
 - Model kapalıyken `Hatırla: Robotum Pıt`, `/ara robot`, `/haber robotik` ve

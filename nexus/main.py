@@ -1,4 +1,5 @@
 import asyncio
+from shutil import which
 from contextlib import asynccontextmanager
 from uuid import uuid4
 
@@ -6,6 +7,7 @@ import httpx
 import uvicorn
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from config import settings
 from core.agent import Agent
@@ -32,6 +34,7 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
+app.mount("/ui", StaticFiles(directory=settings.frontend), name="ui")
 
 
 @app.get("/")
@@ -51,6 +54,22 @@ async def socket(ws: WebSocket):
     news.listeners.add(updates)
     updates.put_nowait(news.current)
     lock = asyncio.Lock()
+    commands = asyncio.Queue(maxsize=8)
+    active = None
+
+    async def receive():
+        try:
+            while True:
+                command = (await ws.receive_text()).strip()
+                if command.startswith("/iptal "):
+                    if active and command == f"/iptal {active}":
+                        await agent.cancel(active)
+                elif not commands.full():
+                    commands.put_nowait(command)
+        except WebSocketDisconnect:
+            if active:
+                await agent.cancel(active)
+            await commands.put(None)
 
     async def send(event):
         async with lock:
@@ -66,19 +85,27 @@ async def socket(ws: WebSocket):
     agent.tools.register("news", "Son dünya haberlerini getir.", latest)
     agent.tools.register("search", "Güncel bir konu için genel haber araması. "
                          "Sorguya kişisel bilgi veya sohbet geçmişi ekleme.", news.query)
-    workers = [asyncio.create_task(monitor(send, agent)), asyncio.create_task(broadcast())]
+    workers = [asyncio.create_task(monitor(send, agent)), asyncio.create_task(broadcast()),
+               asyncio.create_task(receive())]
     try:
         while True:
             async with httpx.AsyncClient(timeout=2, trust_env=False) as client:
                 try:
                     r = await client.get("http://127.0.0.1:11434/api/tags")
-                    online = any(m["name"] == settings.model for m in r.json()["models"])
+                    models = [m["name"] for m in r.json()["models"]]
+                    online = settings.model in models
+                    model_status = "hazır" if online else "model eksik"
                 except (httpx.HTTPError, ValueError, KeyError, TypeError):
                     online = False
+                    model_status = ("Ollama servisine erişilemiyor" if which("ollama")
+                                    else "Ollama erişilemiyor · PATH’te bulunamadı")
             await send(dict(type="snapshot", online=online, model=settings.model,
+                                    model_status=model_status,
                                     memories=await agent.memory.search(),
                                     tasks=await agent.repo.tasks(6)))
-            text = (await ws.receive_text()).strip()
+            text = await commands.get()
+            if text is None:
+                break
             if not 0 < len(text) <= settings.max_command_chars:
                 continue
             if text == "/durum":
@@ -100,11 +127,13 @@ async def socket(ws: WebSocket):
                     content="\n".join(row["content"] for row in rows) or "Kayıt bulunamadı.")))
                 continue
             key = await agent.submit(text)
+            active = key
             while True:
                 event = await agent.events.get()
                 await send(event)
                 if event["type"] == "agent_status" and event["data"]["state"] in (
                         "completed", "error", "cancelled"):
+                    active = None
                     break
     except WebSocketDisconnect:
         return

@@ -12,17 +12,25 @@ a{display:block;text-decoration:none;color:#c4f1ff;border-left:2px solid #247788
 a:hover{color:#55edaf}a small{display:block;letter-spacing:0;color:#91aabd}
 #brief{padding:0 16px}#newsState{letter-spacing:0}
 </style>
-<main><header><div><h1><b>◈</b> NEXUS</h1><small>FAZ 04 / YEREL AJAN</small></div><div id="state">Bağlanıyor…</div></header>
+<link rel="stylesheet" href="/ui/hud.css">
+<main><header><div><h1><b>◈</b> NEXUS</h1><small>FAZ 05 / YEREL AJAN</small></div><div id="state">Bağlanıyor…</div></header>
 <div id="metrics"></div>
-<article><section><h2>01 / KOMUT TERMİNALİ</h2>
+<article><section><h2>01 / KOMUT TERMİNALİ <button id="stop" disabled>İptal</button><button id="clear">Temizle</button></h2>
+<progress id="progress" max="100" value="0"></progress>
 <div id="feed" role="log"><p class="dim">Bir bilgiyi saklamak için “Hatırla: ” ile başla. Kayıtları görmek için /ara yaz. Sohbet için Ollama gerekir.</p></div>
 <nav><button>Hatırla: Robotumun adı Pıt</button><button>/ara robot</button><button>/haber robotik</button><button>/durum</button></nav>
 <form><input aria-label="Komut" required maxlength="4000" autocomplete="off" autofocus><button disabled>Gönder ↗</button></form></section>
 <aside><section><h2>02 / KALICI HAFIZA</h2><div id="mem"></div></section>
 <section><h2>03 / SON GÖREVLER</h2><div id="tasks"></div></section></aside></article>
 <section id="world"><h2>04 / DÜNYA HABERLERİ · <span id="newsState"></span></h2>
-<p id="brief"></p><div id="articles"></div></section>
+<p id="brief"></p>
+<div class="atlas"><div><svg id="map" viewBox="0 0 720 360" role="img" aria-label="Başlıklarda adı geçen yerler">
+<path d="M22 53L85 35 138 42 175 27 235 54 218 76 247 90 210 113 195 136 169 130 164 147 192 163 174 161 142 135 115 112 103 80 64 69 28 83ZM249 21L323 17 294 60 260 72 239 42ZM202 160L245 168 268 188 295 201 273 238 245 264 229 294 215 274 213 232 191 206 198 181ZM340 109L351 88 372 83 369 62 397 39 431 52 489 39 542 28 618 41 689 46 716 60 668 76 654 105 621 108 600 137 574 141 570 171 541 144 516 168 490 131 464 153 444 149 425 116 400 109 382 101 365 108ZM345 111L399 111 429 130 447 160 464 160 440 190 433 224 411 249 389 244 374 196 345 188 324 162 327 134ZM587 221L618 203 647 202 670 228 662 253 634 261 618 245 588 250ZM549 181L583 183 605 195 563 191ZM635 95L644 107 631 123 626 118ZM346 61L357 77 343 81ZM694 254L704 267 691 284 681 278Z"/>
+<g id="pins"></g></svg><small>Şematik harita · Başlık eşleşmeleri</small></div>
+<div id="places"></div></div>
+<div id="articles"></div></section>
 <p class="dim">Haber sorguları DuckDuckGo’ya ve gerektiğinde Google Haberler’e gönderilir. Özel bilgi yazma.</p></main>
+<script src="/ui/hud.js"></script>
 <script>
 const $=s=>document.querySelector(s),input=$('input'),feed=$('#feed'),send=$('form button')
 function line(box,text,cls=''){
@@ -46,26 +54,19 @@ ws.onclose=()=>{send.disabled=true;$('#state').textContent='Bağlantı kesildi. 
 ws.onmessage=e=>{
  const m=JSON.parse(e.data),d=m.data
  if(m.type==='metrics'){
-  const box=$('#metrics');box.replaceChildren()
-  for(const [label,key] of [['CPU','cpu'],['RAM','memory'],['DİSK','disk']]){
-   const el=document.createElement('span'),bar=document.createElement('meter')
-   el.textContent=label+' %'+d[key].percent;bar.max=100;bar.value=d[key].percent
-   el.append(bar);box.append(el)
-  }
-  const tasks=document.createElement('span');tasks.textContent='AKTİF GÖREV · '+d.agent.active_tasks
-  box.append(tasks);return
+  charts(d);return
  }
  if(m.type==='news'){
   $('#newsState').textContent=d.message+(d.updated?' · '+new Date(d.updated).toLocaleTimeString('tr-TR'):'')
   $('#brief').textContent=d.summary?'AI özeti · '+d.summary:''
-  $('#articles').replaceChildren();links($('#articles'),d.articles);return
+  $('#articles').replaceChildren();links($('#articles'),d.articles);atlas(d.articles);return
  }
  if(m.type==='results'){
   line(feed,d.message+' · '+d.articles.length+' sonuç','ok');links(feed,d.articles)
  }
  if(m.type==='chat'&&d.sources?.length)links(feed,d.sources)
  if(m.type==='snapshot'){
-  $('#state').textContent='● Terminal bağlı / '+m.model+(m.online?' hazır':' çevrimdışı')
+  $('#state').textContent='● Terminal bağlı / '+m.model+' · '+m.model_status
   $('#state').className=m.online?'ok':'warn'
   for(const [id,rows] of [['#mem',m.memories],['#tasks',m.tasks]]){
    $(id).replaceChildren()
@@ -73,6 +74,13 @@ ws.onmessage=e=>{
    for(const r of rows)line($(id),r.content??(r.status+' · '+r.title))
   }
   send.disabled=false;input.focus()
+ }
+ if(m.type==='task'||m.type==='agent_status'){
+  const running=!['completed','cancelled','error'].includes(d.status||d.state)
+  $('#stop').disabled=!running
+  $('#stop').onclick=()=>{ws.send('/iptal '+m.task_id);$('#stop').disabled=true}
+  $('#progress').value=d.progress
+  if(d.state==='cancelled')line(feed,'Görev iptal edildi.','warn')
  }
  if(m.type==='log')line(feed,'› '+d.message,'dim')
  if(m.type==='chat_delta'){reply??=line(feed,'','ok');reply.textContent+=d.delta}
@@ -83,7 +91,17 @@ ws.onmessage=e=>{
 $('form').onsubmit=e=>{
  e.preventDefault()
  if(send.disabled||!input.value.trim())return
+ historyLines.push(input.value);cursor=historyLines.length
  reply=null;send.disabled=true;line(feed,'SEN › '+input.value);ws.send(input.value);input.value=''
+}
+const historyLines=[]
+let cursor=0
+$('#clear').onclick=()=>{feed.replaceChildren();reply=null}
+input.onkeydown=e=>{
+ if(!['ArrowUp','ArrowDown'].includes(e.key))return
+ e.preventDefault()
+ cursor=Math.min(historyLines.length,Math.max(0,cursor+(e.key==='ArrowUp'?-1:1)))
+ input.value=historyLines[cursor]||''
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{input.value=b.textContent;input.focus()})
 </script></html>

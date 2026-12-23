@@ -1,4 +1,9 @@
-# NEXUS • Faz 4
+# NEXUS • Faz 5
+
+Yeni bilgisayara geçiş için [AGENTS.md](AGENTS.md) dosyasını okuyun.
+Terminalde yukarı ve aşağı okları önceki komutları getirir. İptal düğmesi
+bu sekmenin etkin ajan görevini durdurur. Şematik harita, haber başlıklarında
+geçen tanımlı yer adlarına göre filtreleme sağlar.
 
 Python 3.11+ ile Windows'ta start.bat çalıştırın. Diğer sistemlerde sanal ortamda
 `python -m pip install -r requirements.txt` ve `python main.py` çalıştırın.

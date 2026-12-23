@@ -19,6 +19,8 @@ from core.llm import Ollama
 from services.intelligence import Intelligence
 from services.monitor import monitor
 from services.records import RequestData, records
+from services.station import Action, manage as station_action, scheduler, notify
+from services.analysis import MAX_BYTES, analyze
 
 db = Database()
 
@@ -29,11 +31,14 @@ async def lifespan(app):
     await Repository(db).recover()
     app.state.news = Intelligence(Repository(db), Ollama())
     runner = asyncio.create_task(app.state.news.run())
+    timer = asyncio.create_task(scheduler(db, app.state.news))
+    app.state.analysis_lock = asyncio.Lock()
     try:
         yield
     finally:
         runner.cancel()
-        await asyncio.gather(runner, return_exceptions=True)
+        timer.cancel()
+        await asyncio.gather(runner, timer, return_exceptions=True)
 
 
 app = FastAPI(lifespan=lifespan)
@@ -50,6 +55,34 @@ async def manage(request: Request, data: RequestData):
     if request.headers.get("origin") not in settings.allowed_origins:
         raise HTTPException(403)
     return await records(db, data)
+
+
+@app.post("/station")
+async def station(request: Request, data: Action):
+    if request.headers.get("origin") not in settings.allowed_origins:
+        raise HTTPException(403)
+    return await station_action(db, data)
+
+
+@app.post("/analyze/{ext}")
+async def file_analysis(request: Request, ext: str):
+    if request.headers.get("origin") not in settings.allowed_origins:
+        raise HTTPException(403)
+    if app.state.analysis_lock.locked():
+        raise HTTPException(409, "Başka bir dosya inceleniyor.")
+    async with app.state.analysis_lock:
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > MAX_BYTES + 4096:
+                raise HTTPException(413, "Dosya sınırı 8 MB.")
+            body.extend(chunk)
+        header, sep, raw = body.partition(b"\n")
+        if not sep or len(header) > 4095 or len(raw) > MAX_BYTES:
+            raise HTTPException(422, "Dosya veya soru geçersiz.")
+        question = header.decode("utf8", errors="replace").strip() or "Kısaca özetle."
+        result = await analyze(db, raw, ext.lower(), question)
+        await notify(db, "Analiz tamamlandı", "Sonuç açık sekmedeki terminalde. Dosya saklanmadı.")
+        return result
 
 
 @app.websocket("/ws")
@@ -148,6 +181,8 @@ async def socket(ws: WebSocket):
                 await send(event)
                 if event["type"] == "agent_status" and event["data"]["state"] in (
                         "completed", "error", "cancelled"):
+                    if event["data"]["state"] == "error":
+                        await notify(db, "Ajan hatası", "Son görev tamamlanamadı. Görev geçmişini incele.")
                     active = None
                     break
     except WebSocketDisconnect:

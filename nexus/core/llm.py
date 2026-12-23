@@ -12,9 +12,9 @@ class ModelError(RuntimeError):
 
 
 class Ollama:
-    def __init__(self, transport=None):
+    def __init__(self, transport=None, model=None):
         self.transport = transport
-        self.model = settings.model
+        self.model = model or settings.model
 
     async def stream(self, messages, structured=False):
         body = dict(model=self.model, messages=messages, stream=True, keep_alive="90s",

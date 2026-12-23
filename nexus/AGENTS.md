@@ -58,6 +58,12 @@ denemesi olarak raporlama.
   Qwen için keep_alive 90 saniye. Yeni sürüme başlamadan önce kullanıcıdan onay al.
   Her sürümü tam kodla bitir, test et, sonraki sürüm için kullanıcıdan onay bekle.
   Yeni işlevleri kodda ve bu durum bölümünde güncelle. MARK-*.md tarihsel kopyalardır.
+- Mark 8 dosya ve görsel analizi, kişilik, SQLite zamanlayıcı, bildirimler ve
+  Pıt durum okumasını ekledi. `services/analysis.py`, `services/station.py`
+  ve `frontend/station.js` başlangıç noktaları. Yeni bilgisayarda bağımlılıkları
+  yenile ve görsel analiz için `ollama pull moondream:latest` çalıştır.
+  Yerel Moondream ve Qwen test edildi. Pıt protokolü yalnızca taklit HTTP
+  yanıtıyla doğrulandı. Mark 9 için kullanıcıdan onay bekle.
 
 ## Kod ve kontrol noktaları
 

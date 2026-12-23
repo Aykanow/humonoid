@@ -34,6 +34,7 @@ class Settings:
     ollama_url: str = "http://127.0.0.1:11434/api/chat"
     model: str = os.getenv("NEXUS_MODEL", "").strip() or "qwen2.5:7b"
     model_timeout_s: float = 120.0
+    vision_model: str = os.getenv("NEXUS_VISION_MODEL", "moondream:latest")
 
     @property
     def allowed_origins(self) -> tuple[str, ...]:

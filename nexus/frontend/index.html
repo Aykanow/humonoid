@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NEXUS / Mark 7</title>
+<title>NEXUS / Mark 8</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#05080f;background-image:linear-gradient(#14283452 1px,transparent 1px),linear-gradient(90deg,#14283452 1px,transparent 1px);background-size:38px 38px;color:#daebf5;font:14px/1.6 Consolas,monospace}main{width:min(1160px,94%);margin:6vh auto}header,form,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:24px}h1{font:800 32px Arial;letter-spacing:6px;margin:0}b,h2{color:#52e7fc}h2,small{font-size:12px;letter-spacing:2px}h2{margin:0;padding:16px;border-bottom:1px solid #223747}article{display:grid;grid-template-columns:2fr 1fr;gap:18px}section{background:#09111df5;border:1px solid #244154;border-radius:9px;overflow:hidden}aside{display:grid;gap:16px;grid-template-rows:1fr 1fr}#feed{height:47vh;overflow:auto;padding:20px}aside div{max-height:21vh;overflow:auto;padding:12px}p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px}nav,form{padding:12px}button,input{background:#0e2332;color:#a6eafa;border:1px solid #27516b;padding:11px;border-radius:5px;font:inherit}button{cursor:pointer}button:hover{border-color:cyan}input{flex:1;min-width:120px;color:white}form button{background:#53e5ee;color:#051322;font-weight:bold}button:disabled{opacity:.45}small,.dim{color:#91aabd}.ok{color:#55edaf}.warn{color:#ff9c83}@media(max-width:760px){article{display:block}section{margin-bottom:14px}main{margin:16px auto}}
 </style>
@@ -15,8 +15,16 @@ a:hover{color:#55edaf}a small{display:block;letter-spacing:0;color:#91aabd}
 <link rel="stylesheet" href="/ui/hud.css">
 <link rel="stylesheet" href="/ui/mark7.css">
 <main><header><div class="brand"><div id="orb" aria-hidden="true"><i></i></div>
-<div><h1>NEXUS</h1><small>MARK 7 / YEREL AJAN</small></div></div>
+<div><h1>NEXUS</h1><small>MARK 8 / YEREL AJAN</small></div></div>
 <div class="signal"><b id="mode" role="status">BAĞLANIYOR</b><div id="state">Bağlanıyor…</div></div></header>
+<link rel="stylesheet" href="/ui/station.css">
+<div id="dock">
+<button data-open="files">＋ Dosya analizi</button>
+<button data-open="planner">◷ Zamanlayıcı</button>
+<button data-open="persona">◇ <span id="agentName">NEXUS</span></button>
+<button data-open="robot">⌁ Pıt</button>
+<button data-open="inbox">Bildirimler <b id="count">0</b></button>
+</div>
 <div id="metrics"></div>
 <article><section><h2>01 / KOMUT TERMİNALİ <button id="stop" disabled>İptal</button><button id="clear">Temizle</button></h2>
 <progress id="progress" max="100" value="0"></progress>
@@ -139,4 +147,31 @@ input.onkeydown=e=>{
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{input.value=b.textContent;input.focus()})
 </script>
-<script src="/ui/mark7.js"></script></html>
+<script src="/ui/mark7.js"></script>
+<dialog id="station">
+<header><h2 id="stationTitle"></h2><button id="dismiss">Kapat ×</button></header>
+<div id="files">
+<p class="dim">PDF · DOCX · TXT · MD · PNG · JPG · WebP · en çok 8 MB</p>
+<label>Dosya<input id="upload" type="file" accept=".pdf,.txt,.md,.docx,.png,.webp,.jpg,.jpeg"></label>
+<label>Ne öğrenmek istiyorsun?<input id="question" maxlength="600" placeholder="Kısaca özetle"></label>
+<p class="dim">Yerel analiz. Belgenin ilk 6.500 karakteri ve PDF’de en çok 25 sayfa taranır. Dosya ve sonuç veritabanına yazılmaz.</p>
+<button id="runFile">Terminalde analiz et</button></div>
+<div id="planner">
+<label>Görev türü<select id="kind"><option value="reminder">Hatırlatma</option><option value="ai">Yerel AI görevi</option><option value="news">Son haber bülteni</option><option value="report">Sistem raporu</option></select></label>
+<label id="promptLabel">İçerik<textarea id="jobText" maxlength="600" rows="2"></textarea></label>
+<div class="pair"><label>Yerel tarih ve saat<input type="datetime-local" id="due"></label>
+<label>Tekrar<select id="period"><option value="0">Bir kez</option><option value="900">15 dakikada bir</option><option value="3600">Saatlik</option><option value="86400">24 saatte bir</option></select></label></div>
+<button id="schedule">Planla</button>
+<p class="dim">Sunucu açıkken çalışır. Yerel AI görevleri araç kullanmaz. Sonuçlar bildirimlere gelir.</p>
+<div id="jobs"></div></div>
+<div id="persona">
+<label>Ajan adı<input id="agentTitle" maxlength="32"></label>
+<label>Yanıt tarzı<select id="tone"><option>Dengeli</option><option>Kısa</option><option>Öğretici</option><option>Teknik</option></select></label>
+<label>Anlatım tercihi<textarea rows="4" id="instructions" maxlength="400" placeholder="Önce kısa cevap ver, sonra bir örnek göster."></textarea></label>
+<button id="savePersona">Kaydet</button></div>
+<div id="robot"><p>Yalnızca Pıt Servo’nun mevcut sinyal durumunu okur.</p>
+<p class="dim">Sunucuda NEXUS_PIT_HOST ve NEXUS_PIT_TOKEN tanımlı olmalı.</p>
+<button id="readRobot">Durumu oku</button><p id="robotResult"></p></div>
+<div id="inbox"><button id="seen">Tümünü okundu işaretle</button><div id="alerts"></div></div>
+<p id="stationFeedback" role="status"></p></dialog>
+<script src="/ui/station.js"></script></html>

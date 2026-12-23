@@ -10,6 +10,7 @@ from .executor import execute
 from .llm import ModelError, Ollama
 from .planner import plan
 from .prompts import ANSWER
+from services.station import persona
 
 
 class Agent:
@@ -116,7 +117,7 @@ class Agent:
                     sources.extend({"title": row["title"], "url": row["url"]}
                                    for row in result["data"])
             await status("generating", "Yanıt hazırlanıyor", None, len(steps)+1, len(steps)+1)
-            messages = [{"role": "system", "content": ANSWER}] + history
+            messages = [{"role": "system", "content": ANSWER + await persona(self.repo.db)}] + history
             if results:
                 messages[-1]["content"] = json.dumps(
                     {"request": command, "tool_results": results}, ensure_ascii=False)

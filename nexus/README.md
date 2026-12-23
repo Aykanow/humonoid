@@ -1,4 +1,30 @@
-# NEXUS • Mark 7
+# NEXUS • Mark 8
+
+## Mark 8 kullanımı
+
+Mevcut ortamda `python -m pip install -r requirements.txt` çalıştırın.
+Metin için `ollama pull qwen2.5:7b`, görseller için ayrıca
+`ollama pull moondream:latest` gerekir. Görsel model `NEXUS_VISION_MODEL`
+değişkeniyle seçilebilir.
+
+- **Dosya analizi** PDF, DOCX, UTF-8 TXT/MD, JPG, PNG ve WebP kabul eder.
+  Üst sınır 8 MB, görselde 12 megapiksel, belge metninde 6.500 karakter,
+  PDF'de 25 sayfadır. Şifreli PDF ve taramalarda OCR desteklenmez.
+  Moondream görseli betimler, Qwen bu betimlemeyi kullanarak yanıt verir.
+  Görsel ayrıntıları eksik olabilir. Dosyayı ve sonucu SQLite'a kaydetmez.
+- **Zamanlayıcı** tarayıcı kapalıyken çalışır, sunucu açık olmalıdır.
+  Hatırlatma, yerel AI isteği, sistem raporu veya son haber bülteni seçin.
+  Tek seferlik veya 15 dakika, bir saat, 24 saat aralıklı seçenekler vardır.
+  Görevler sırayla yürütülür. Gecikmiş tekrarlar tek çalışmaya indirgenir.
+  Kesilmiş iş yeniden başlatılmaz. Sıradaki tekrar varsa korunur.
+- **Bildirimler** son 50 sonucu gösterir, görünür sekmede 10 saniyede
+  yenilenir. Plan içeriği, profil ve bildirimler SQLite'a kaydedilir.
+- **Ajan adı** düğmesinden isim, yanıt tarzı ve anlatım tercihi seçilir.
+- **Pıt** isteğe bağlıdır. Güvenilen yerel ağda kendi cihazınızın özel IPv4
+  adresini `NEXUS_PIT_HOST`, yetkili oturum anahtarını `NEXUS_PIT_TOKEN`
+  ortam değişkenine ayarlayıp sunucuyu başlatın. Anahtarı depoya yazmayın.
+  İletişim düz HTTP üzerinden yalnızca POST /control ile cmd=status gönderir.
+  Hareket komutları yoktur. Pıt donanımı olmadan diğer işlevler çalışır.
 
 ## Mark 7 kullanımı
 

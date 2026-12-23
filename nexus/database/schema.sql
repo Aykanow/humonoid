@@ -32,6 +32,11 @@ CREATE TABLE IF NOT EXISTS tasks (
     finished_at TEXT
 );
 
+CREATE TABLE IF NOT EXISTS interruptions (
+    task_id TEXT PRIMARY KEY REFERENCES tasks(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS task_status ON tasks(status);
+
 CREATE TABLE IF NOT EXISTS news (
     topic TEXT NOT NULL,
     url TEXT NOT NULL,

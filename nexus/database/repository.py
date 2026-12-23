@@ -52,6 +52,24 @@ class Repository:
             "SELECT * FROM tasks ORDER BY rowid DESC LIMIT ?", (limit_rows(limit),)
         )
 
+    async def recover(self):
+        async with self.db.connect() as db:
+            await db.execute("""INSERT OR IGNORE INTO interruptions(task_id)
+                              SELECT id FROM tasks WHERE status IN ('queued','running')""")
+            await db.execute("""UPDATE tasks SET status='error',
+                              result='Sunucu kapanınca görev yarım kaldı.',
+                              finished_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+                              WHERE status IN ('queued','running')""")
+
+    async def history(self, state="", query="", offset=0):
+        return await self.db.query("""
+            SELECT t.id,t.title,t.progress,t.created_at,t.finished_at,t.status,
+                   CASE WHEN i.task_id IS NULL THEN t.status ELSE 'interrupted' END AS state
+            FROM tasks t LEFT JOIN interruptions i ON i.task_id=t.id
+            WHERE (?='' OR state=?) AND instr(fold(t.title),fold(?))
+            ORDER BY t.rowid DESC LIMIT 21 OFFSET ?
+        """, (state, state, query.strip(), offset))
+
     async def cache_news(self, topic, articles, ttl=settings.news_interval_s):
         if ttl <= 0:
             raise ValueError("Önbellek süresi pozitif olmalı.")

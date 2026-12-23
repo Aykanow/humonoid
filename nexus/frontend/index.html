@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NEXUS / Mark 6</title>
+<title>NEXUS / Mark 7</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#05080f;background-image:linear-gradient(#14283452 1px,transparent 1px),linear-gradient(90deg,#14283452 1px,transparent 1px);background-size:38px 38px;color:#daebf5;font:14px/1.6 Consolas,monospace}main{width:min(1160px,94%);margin:6vh auto}header,form,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:24px}h1{font:800 32px Arial;letter-spacing:6px;margin:0}b,h2{color:#52e7fc}h2,small{font-size:12px;letter-spacing:2px}h2{margin:0;padding:16px;border-bottom:1px solid #223747}article{display:grid;grid-template-columns:2fr 1fr;gap:18px}section{background:#09111df5;border:1px solid #244154;border-radius:9px;overflow:hidden}aside{display:grid;gap:16px;grid-template-rows:1fr 1fr}#feed{height:47vh;overflow:auto;padding:20px}aside div{max-height:21vh;overflow:auto;padding:12px}p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px}nav,form{padding:12px}button,input{background:#0e2332;color:#a6eafa;border:1px solid #27516b;padding:11px;border-radius:5px;font:inherit}button{cursor:pointer}button:hover{border-color:cyan}input{flex:1;min-width:120px;color:white}form button{background:#53e5ee;color:#051322;font-weight:bold}button:disabled{opacity:.45}small,.dim{color:#91aabd}.ok{color:#55edaf}.warn{color:#ff9c83}@media(max-width:760px){article{display:block}section{margin-bottom:14px}main{margin:16px auto}}
 </style>
@@ -13,15 +13,32 @@ a:hover{color:#55edaf}a small{display:block;letter-spacing:0;color:#91aabd}
 #brief{padding:0 16px}#newsState{letter-spacing:0}
 </style>
 <link rel="stylesheet" href="/ui/hud.css">
-<main><header><div><h1><b>◈</b> NEXUS</h1><small>MARK 6 / YEREL AJAN</small></div><div id="state">Bağlanıyor…</div></header>
+<link rel="stylesheet" href="/ui/mark7.css">
+<main><header><div class="brand"><div id="orb" aria-hidden="true"><i></i></div>
+<div><h1>NEXUS</h1><small>MARK 7 / YEREL AJAN</small></div></div>
+<div class="signal"><b id="mode" role="status">BAĞLANIYOR</b><div id="state">Bağlanıyor…</div></div></header>
 <div id="metrics"></div>
 <article><section><h2>01 / KOMUT TERMİNALİ <button id="stop" disabled>İptal</button><button id="clear">Temizle</button></h2>
 <progress id="progress" max="100" value="0"></progress>
 <div id="feed" role="log"><p class="dim">Bir bilgiyi saklamak için “Hatırla: ” ile başla. Kayıtları görmek için /ara yaz. Sohbet için Ollama gerekir.</p></div>
 <nav><button>Hatırla: Robotumun adı Pıt</button><button>/ara robot</button><button>/haber robotik</button><button>/durum</button></nav>
-<form><input aria-label="Komut" required maxlength="4000" autocomplete="off" autofocus><button disabled>Gönder ↗</button></form></section>
-<aside><section><h2>02 / KALICI HAFIZA</h2><div id="mem"></div></section>
-<section><h2>03 / SON GÖREVLER</h2><div id="tasks"></div></section></aside></article>
+<form><input aria-label="Komut" required maxlength="4000" autocomplete="off" autofocus><button disabled>Gönder ↗</button></form>
+<div class="voice"><button id="mic">◉ Konuş</button><button id="speak" aria-pressed="false">Sesli yanıt kapalı</button><button id="silent">Sesi kes</button>
+<span id="voiceStatus" role="status"></span></div></section>
+<aside><section><h2>02 / KALICI HAFIZA <button id="manageMem">Yönet</button></h2><div id="mem"></div></section>
+<section><h2>03 / SON GÖREVLER <button id="manageTasks">Filtrele</button></h2><div id="tasks"></div></section></aside></article>
+<dialog id="records" aria-labelledby="heading">
+<header><h2 id="heading"></h2><button id="closeList">Kapat ×</button></header>
+<div class="filters"><input id="find" maxlength="200" aria-label="Kayıtlarda ara" placeholder="Kayıtlarda ara">
+<select id="filter" aria-label="Görev durumu"></select><button id="newMem">Yeni kayıt</button><button id="refresh">Yenile</button></div>
+<div id="rows"></div><footer><button id="prev">← Önceki</button><output id="page"></output><button id="next">Sonraki →</button></footer>
+<p id="message" class="warn" role="alert"></p></dialog>
+<dialog id="editor" aria-label="Hafıza kaydı">
+<form id="entry"><label>Bilgi<textarea id="content" required maxlength="4000" rows="5"></textarea></label>
+<label>Kategori<input id="category" required maxlength="64"></label>
+<label>Önem · 0 ile 1 arası<input id="importance" type="number" min="0" max="1" step="any" required></label>
+<p id="issue" role="alert" class="warn"></p>
+<footer><button type="button" id="discard">Vazgeç</button><button>Kaydet</button></footer></form></dialog>
 <section id="world"><h2>04 / DÜNYA HABERLERİ · <span id="newsState"></span></h2>
 <p id="brief"></p>
 <div class="atlas"><div><svg id="map" viewBox="0 0 720 360" role="img" aria-label="Başlıklarda adı geçen yerler">
@@ -42,6 +59,7 @@ function connect(){
  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?session='+session)
  ws.onmessage=receive
  ws.onclose=()=>{
+  mode('offline')
   if(!send.disabled||retries===0)line(feed,'Bağlantı kesildi. Komutlar tekrar gönderilmeyecek.','warn')
   send.disabled=true;$('#stop').disabled=true;reply=null
   const wait=Math.min(30,2**retries++)
@@ -78,6 +96,7 @@ function receive(e){
  }
  if(m.type==='chat'&&d.sources?.length)links(feed,d.sources)
  if(m.type==='snapshot'){
+  mode(d.online?'idle':'local')
   if(retries)line(feed,'Bağlantı yeniden kuruldu.','ok')
   retries=0
   $('#state').textContent='● Terminal bağlı / '+d.model+' · '+d.model_status
@@ -85,11 +104,12 @@ function receive(e){
   for(const [id,rows] of [['#mem',d.memories],['#tasks',d.tasks]]){
    $(id).replaceChildren()
    if(!rows.length)line($(id),'Henüz kayıt yok.','dim')
-   for(const r of rows)line($(id),r.content??(r.status+' · '+r.title))
+   for(const r of rows)line($(id),r.content??(labels[r.state||r.status]+' · '+r.title))
   }
   send.disabled=false;input.focus()
  }
  if(m.type==='task'||m.type==='agent_status'){
+  mode(d.state||d.status)
   const running=!['completed','cancelled','error'].includes(d.status||d.state)
   $('#stop').disabled=!running
   $('#stop').onclick=()=>{ws.send('/iptal '+m.task_id);$('#stop').disabled=true}
@@ -98,7 +118,7 @@ function receive(e){
  }
  if(m.type==='log')line(feed,'› '+d.message,'dim')
  if(m.type==='chat_delta'){reply??=line(feed,'','ok');reply.textContent+=d.delta}
- if(m.type==='chat'){reply??=line(feed,'','ok');reply.textContent=d.content}
+ if(m.type==='chat'){reply??=line(feed,'','ok');reply.textContent=d.content;readAnswer(d.content)}
  if(m.type==='error')line(feed,d.message,'warn')
  feed.scrollTop=feed.scrollHeight
 }
@@ -106,7 +126,7 @@ $('form').onsubmit=e=>{
  e.preventDefault()
  if(send.disabled||ws.readyState!==WebSocket.OPEN||!input.value.trim())return
  historyLines.push(input.value);cursor=historyLines.length
- reply=null;send.disabled=true;line(feed,'SEN › '+input.value);ws.send(input.value);input.value=''
+ mode('running');reply=null;send.disabled=true;line(feed,'SEN › '+input.value);ws.send(input.value);input.value=''
 }
 const historyLines=[]
 let cursor=0
@@ -118,5 +138,5 @@ input.onkeydown=e=>{
  input.value=historyLines[cursor]||''
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{input.value=b.textContent;input.focus()})
-connect()
-</script></html>
+</script>
+<script src="/ui/mark7.js"></script></html>

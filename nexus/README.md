@@ -1,4 +1,20 @@
-# NEXUS • Mark 6
+# NEXUS • Mark 7
+
+## Mark 7 kullanımı
+
+- **Konuş** düğmesi Türkçe metni komut alanına yazar. Metni kontrol edip
+  Gönder'e basın. Tarayıcıya bağlı olarak ses çevrimiçi işlenebilir.
+  Sesli yanıt varsayılan olarak kapalıdır. Tarayıcının ses ve mikrofon
+  desteğine, işletim sisteminin yüklü seslerine ve mikrofon iznine bağlıdır.
+- **Yönet** ile kalıcı hafızada arayın, kayıt ekleyin ve içerik, kategori
+  veya önem değerini düzenleyin. Silme onay gerektirir. Sohbet ve görev
+  geçmişindeki kopyalar korunur.
+- **Filtrele** ile görevleri başlık ve durum üzerinden bulun. Sayfa başına
+  20 kayıt gösterilir. Sunucu yeniden açıldığında bitmemiş görevler
+  “Yarım kaldı” olarak gösterilir. Aynı veritabanı için tek sunucu kullanın.
+- Başarılı haber özeti, içerik aynı kaldıkça çalışan sunucuda yeniden
+  kullanılır. Ollama'ya son istekten sonra 90 saniye bellekte kalması
+  bildirilir. Sonraki ilk yanıt model yüklenirken gecikebilir.
 
 Yeni bilgisayara geçiş için [AGENTS.md](AGENTS.md) dosyasını okuyun.
 Bağlantı koptuğunda panel 1, 2, 4, 8, 16 ve ardından 30 saniyelik aralıklarla

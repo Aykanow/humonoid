@@ -31,12 +31,18 @@ class Memory:
         """, (self.owner, clean(category), clean(content), importance))
         return rows[0]
 
-    async def search(self, text="", limit=20):
+    async def search(self, text="", limit=20, offset=0):
         return await self.db.query("""
             SELECT * FROM memories WHERE owner=? AND
                 (instr(fold(content),fold(?)) OR instr(fold(category),fold(?)))
-            ORDER BY importance DESC,id DESC LIMIT ?
-        """, (self.owner, text.strip(), text.strip(), limit_rows(limit)))
+            ORDER BY importance DESC,id DESC LIMIT ? OFFSET ?
+        """, (self.owner, text.strip(), text.strip(), limit_rows(limit), offset))
+
+    async def edit(self, key, content, category, importance):
+        return await self.db.query("""
+            UPDATE memories SET content=?,category=?,importance=?
+            WHERE id=? AND owner=? RETURNING *
+        """, (clean(content), clean(category), importance, key, self.owner))
 
     async def forget(self, memory_id: int) -> bool:
         return bool(await self.db.query(

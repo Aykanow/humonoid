@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 
 import httpx
 import uvicorn
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -18,6 +18,7 @@ from database.repository import Repository
 from core.llm import Ollama
 from services.intelligence import Intelligence
 from services.monitor import monitor
+from services.records import RequestData, records
 
 db = Database()
 
@@ -25,6 +26,7 @@ db = Database()
 @asynccontextmanager
 async def lifespan(app):
     await db.initialize()
+    await Repository(db).recover()
     app.state.news = Intelligence(Repository(db), Ollama())
     runner = asyncio.create_task(app.state.news.run())
     try:
@@ -41,6 +43,13 @@ app.mount("/ui", StaticFiles(directory=settings.frontend), name="ui")
 @app.get("/")
 async def home():
     return FileResponse(settings.frontend / "index.html")
+
+
+@app.post("/records")
+async def manage(request: Request, data: RequestData):
+    if request.headers.get("origin") not in settings.allowed_origins:
+        raise HTTPException(403)
+    return await records(db, data)
 
 
 @app.websocket("/ws")
@@ -108,7 +117,7 @@ async def socket(ws: WebSocket):
                                     else "Ollama erişilemiyor · PATH’te bulunamadı")
             await send(dict(type="snapshot", data=dict(
                 online=online, model=settings.model, model_status=model_status,
-                memories=await agent.memory.search(), tasks=await agent.repo.tasks(6))))
+                memories=await agent.memory.search(), tasks=(await agent.repo.history())[:6])))
             text = await commands.get()
             if text is None:
                 break

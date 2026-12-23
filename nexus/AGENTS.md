@@ -48,8 +48,14 @@ denemesi olarak raporlama.
   geldiği doğrulandı. Aynı sayfada yeniden bağlanırken oturum UUID'si korunur.
   Sayfayı yenilemek yeni bir oturum açar. Kesilen komutu otomatik tekrarlama.
   Gerçek modeli test etmek için `python check_model.py` çalıştır.
-- Mark 7 önerisi bağlantı sonrası yarım kalan görevleri saptama ve görev geçmişi
-  filtreleri. Yeni sürüme başlamadan önce kullanıcının onayını bekle.
+- Mark 7 tamamlandı. 27 test ve gerçek Qwen kontrolü geçti. Tarayıcıda kayıt
+  yönetimi ve görev filtreleri doğrulandı. Ses donanımı canlı denenmedi.
+  Arayüz ekleri `frontend/mark7.js` ve `frontend/mark7.css` içinde.
+  `services/records.py` ile aynı kaynaktan POST /records istekleri işlenir.
+  Tek sunucu çalıştır. Açılışta önceki sırada ve çalışıyor durumundaki görevler
+  interruptions tablosuna kaydedilir ve hata durumuna alınır. Otomatik tekrar yok.
+  Aynı RSS bülteninin başarılı özeti süreç boyunca yeniden kullanılır.
+  Qwen için keep_alive 90 saniye. Yeni sürüme başlamadan önce kullanıcıdan onay al.
   Her sürümü tam kodla bitir, test et, sonraki sürüm için kullanıcıdan onay bekle.
   Yeni işlevleri kodda ve bu durum bölümünde güncelle. MARK-*.md tarihsel kopyalardır.
 

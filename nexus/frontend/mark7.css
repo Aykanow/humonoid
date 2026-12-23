@@ -1,0 +1,30 @@
+.brand,.voice,.filters,footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.signal{text-align:right}
+#mode{letter-spacing:2px;font-size:12px}
+#orb{position:relative;width:78px;aspect-ratio:1;display:grid;place-items:center;color:#57e7ff;
+ background:radial-gradient(circle,#e4ffff 2%,currentColor 7%,#128bb355 24%,transparent 67%)}
+#orb:before,#orb:after,#orb i{content:"";position:absolute;inset:5%;border:2px dashed;border-radius:100%;animation:orbit 18s linear infinite}
+#orb:after{inset:15%;border:3px solid;border-color:currentColor transparent;animation:orbit 7s linear infinite reverse}
+#orb i{inset:24%;border:2px dotted;box-shadow:0 0 13px currentColor;animation-duration:8s}
+#orb[data-state=generating],#orb[data-state=executing]{color:#67ffc1}
+#orb[data-state=planning],#orb[data-state=running]{color:#c2a2ff}
+#orb[data-state=offline],#orb[data-state=error]{color:#ff8b77}
+#orb:not([data-state=idle]):not([data-state=local]):after{animation-duration:1.7s}
+@keyframes orbit{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#orb:before,#orb:after,#orb i{animation:none}}
+.voice{padding:0 12px 14px;color:#9eb7ca;font-size:12px}
+.voice button,h2 button,dialog button,nav button{padding:6px 10px}
+#speak[aria-pressed=true]{color:#58efba}
+aside h2{display:flex;justify-content:space-between;align-items:center}
+dialog{background:#081320;color:#daebf5;border:1px solid #32708d;border-radius:12px;width:min(94vw,660px);padding:20px}
+dialog::backdrop{background:#020810cd;backdrop-filter:blur(4px)}
+dialog h2{padding:0;border:0}
+#rows{max-height:50vh;overflow:auto;margin:12px 0}
+#rows>div{padding:14px 0;border-bottom:1px solid #244154}
+#rows button{margin-right:8px}
+select,textarea{background:#0e2332;color:#dcfaff;border:1px solid #27516b;padding:10px;border-radius:6px;font:inherit}
+footer{justify-content:space-between}
+#entry,#entry label{display:grid;gap:8px}
+#entry input,textarea{width:100%}
+#entry button[type=button]{background:transparent;color:#cbdce8}
+@media(max-width:760px){.signal{text-align:left}#orb{width:60px}dialog{padding:12px}}

@@ -46,6 +46,9 @@ class Intelligence:
             self.publish(message="RSS erişilemedi · varsa önceki sonuçlar gösteriliyor")
             return
         await self.repo.cache_news("rss", rows)
+        if self.current.get("summary") and self.current["articles"] == rows:
+            self.publish(message="RSS", updated=datetime.now(timezone.utc).isoformat())
+            return
         self.publish(articles=rows, message="RSS", summary="",
                      updated=datetime.now(timezone.utc).isoformat())
         try:
